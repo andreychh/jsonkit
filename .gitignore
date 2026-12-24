@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Andrey Chernykh
+# SPDX-License-Identifier: MIT
+
+# Local environment
+.env
+
+# Generated reports and release artifacts
+coverage.txt
+govulncheck.sarif
+dist/
+
+# IDE settings
+.idea/
