@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Andrey Chernykh
 # SPDX-License-Identifier: MIT
 # yaml-language-server: $schema=https://mise.jdx.dev/schema/mise.json
+min_version = "2026.9.15"
 
 [tools]
 "aqua:caarlos0/svu" = "3.4.1"
@@ -12,12 +13,14 @@
 "aqua:tamasfe/taplo" = "0.10.0"
 "core:go" = "1.27.4"
 "core:node" = "24.22.2"
+"core:python" = "3.15.2"
+"core:uv" = "0.13.6"
 "go:github.com/alnvdl/gocmtfmt" = "1.0.0"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.9.0"
 "npm:markdownlint-cli2" = "0.24.0"
-"npm:renovate" = "44.196.0"
-"pipx:reuse" = "6.2.0"
-"pipx:yamllint" = "1.38.0"
+"npm:renovate" = { version = "44.196.0", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"] }
+"pypi:reuse" = "6.2.0"
+"pypi:yamllint" = "1.38.0"
 
 [env]
 _.file = ".env"
@@ -40,18 +43,20 @@ run = "go mod tidy -diff"
 
 [tasks."lint:md"]
 description = "Check Markdown formatting"
-run = "markdownlint-cli2 --config .config/markdownlint.yml README.md"
+run = "markdownlint-cli2 --config .config/markdownlint.yml '**/*.md'"
 
 [tasks."lint:yml"]
-description = "Check YAML files and require the .yml extension"
+description = "Check tracked YAML files and require the .yml extension"
+shell = "bash -c"
 run = '''
-files=$(git ls-files -- '*.yaml') || exit 1
+set -eo pipefail
+files=$(git ls-files -- '*.yaml')
 if [ -n "$files" ]; then
   echo "Rename tracked .yaml files to .yml:" >&2
   printf '%s\n' "$files" >&2
   exit 1
 fi
-yamllint --config-file=.config/yamllint.yml --strict .config .github
+git ls-files -z -- '*.yml' | xargs -0 -r yamllint --config-file=.config/yamllint.yml --strict --
 '''
 
 [tasks."lint:toml"]
