@@ -1,0 +1,83 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "minimumReleaseAge": "7 days",
+  "rebaseWhen": "behind-base-branch",
+  "semanticCommits": "enabled",
+  "postUpdateOptions": [
+    "gomodTidy"
+  ],
+  "packageRules": [
+    {
+      "description": "Batch every non-security update into a single weekly PR",
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
+      "groupName": "all dependencies",
+      "schedule": [
+        "before 6am on monday"
+      ]
+    },
+    {
+      "description": "Update the Go toolchain separately",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchFileNames": [
+        ".config/mise.toml"
+      ],
+      "matchDepNames": [
+        "core:go"
+      ],
+      "groupName": "go"
+    },
+    {
+      "description": "Keep the minimum supported Go version under manual control",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchDepTypes": [
+        "golang"
+      ],
+      "enabled": false
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true
+  },
+  "osvVulnerabilityAlerts": true,
+  "customManagers": [
+    {
+      "description": "The mise every workflow installs",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.*\\.yml$/"
+      ],
+      "matchStrings": [
+        "uses: jdx/mise-action@.*\\n\\s+with:\\n\\s+version: (?<currentValue>.*)"
+      ],
+      "depNameTemplate": "jdx/mise",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "description": "govulncheck is pinned by package path, but its versions live on the module",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.config/mise\\.toml$/"
+      ],
+      "matchStrings": [
+        "\"go:golang\\.org/x/vuln/cmd/govulncheck\" = \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "golang.org/x/vuln",
+      "datasourceTemplate": "go",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    }
+  ]
+}
