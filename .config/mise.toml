@@ -1,7 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Andrey Chernykh
 # SPDX-License-Identifier: MIT
 # yaml-language-server: $schema=https://mise.jdx.dev/schema/mise.json
-min_version = "2026.9.15"
+min_version = "2026.12.16"
+
+[settings]
+not_found_auto_install = false
+not_found_system_fallback = false
 
 [tools]
 "aqua:astral-sh/uv" = "0.11.1"
@@ -9,6 +13,7 @@ min_version = "2026.9.15"
 "aqua:crate-ci/typos" = "1.51.1"
 "aqua:golangci/golangci-lint" = "2.15.0"
 "aqua:goreleaser/goreleaser" = "2.19.0"
+"aqua:jqlang/jq" = "1.8.2"
 "aqua:koalaman/shellcheck" = "0.11.0"
 "aqua:rhysd/actionlint" = "1.7.12"
 "aqua:tamasfe/taplo" = "0.10.0"
@@ -24,29 +29,64 @@ min_version = "2026.9.15"
 
 [env]
 _.file = ".env"
+GOTOOLCHAIN = "local"
+
+[task_config]
+project_tools_only = true
 
 [tasks.check]
 description = "Run all linters and tests"
+enable_tools = []
 depends = ["lint", "test"]
 
 [tasks.lint]
 description = "Run all linters"
+enable_tools = []
 depends = ["lint:*"]
 
 [tasks."lint:go"]
 description = "Check Go code quality"
-run = "golangci-lint run --config=.config/golangci.yml --color=always"
+enable_tools = [
+  "core:go",
+  "aqua:golangci/golangci-lint",
+  "go:github.com/alnvdl/gocmtfmt",
+]
+shell = "bash -c"
+run = '''
+set -eo pipefail
+files=$(git ls-files -z -- '*.go' | xargs -0 -r gocmtfmt -l --)
+if [ -n "$files" ]; then
+  echo "Run mise run format:go to format these files:" >&2
+  printf '%s\n' "$files" >&2
+  exit 1
+fi
+golangci-lint run --config=.config/golangci.yml --color=always
+'''
+
+[tasks."lint:golangci"]
+description = "Validate golangci-lint configuration"
+enable_tools = ["aqua:golangci/golangci-lint"]
+run = "golangci-lint config verify --config=.config/golangci.yml"
 
 [tasks."lint:mod"]
 description = "Check module dependencies"
+enable_tools = ["core:go"]
 run = "go mod tidy -diff"
 
 [tasks."lint:md"]
 description = "Check Markdown formatting"
+enable_tools = ["core:node", "npm:markdownlint-cli2"]
+shell = "bash -c"
 run = "markdownlint-cli2 --config .config/markdownlint.yml '**/*.md'"
+
+[tasks."lint:mise"]
+description = "Validate mise task definitions"
+enable_tools = []
+run = "mise tasks validate"
 
 [tasks."lint:yml"]
 description = "Check tracked YAML files and require the .yml extension"
+enable_tools = ["aqua:astral-sh/uv", "core:python", "pypi:yamllint"]
 shell = "bash -c"
 run = '''
 set -eo pipefail
@@ -61,18 +101,22 @@ git ls-files -z -- '*.yml' | xargs -0 -r yamllint --config-file=.config/yamllint
 
 [tasks."lint:toml"]
 description = "Validate TOML files"
+enable_tools = ["aqua:tamasfe/taplo"]
 run = "taplo lint .config/mise.toml REUSE.toml"
 
 [tasks."lint:gha"]
 description = "Check GitHub Actions workflows"
+enable_tools = ["aqua:koalaman/shellcheck", "aqua:rhysd/actionlint"]
 run = "actionlint"
 
 [tasks."lint:renovate"]
 description = "Validate Renovate configuration"
+enable_tools = ["core:node", "npm:renovate"]
 run = "renovate-config-validator --strict --no-global .github/renovate.json"
 
 [tasks."lint:reuse"]
 description = "Verify REUSE compliance and check that MIT license files match"
+enable_tools = ["aqua:astral-sh/uv", "core:python", "pypi:reuse"]
 run = '''
 cmp LICENSE LICENSES/MIT.txt || exit 1
 reuse lint
@@ -80,52 +124,78 @@ reuse lint
 
 [tasks."lint:typos"]
 description = "Check for typos"
+enable_tools = ["aqua:crate-ci/typos"]
 run = "typos"
 
 [tasks."lint:goreleaser"]
 description = "Validate GoReleaser configuration"
+enable_tools = ["aqua:goreleaser/goreleaser"]
 run = "goreleaser check --config .config/goreleaser.yml"
 
-[tasks.fmt]
+[tasks.format]
 description = "Apply all available automatic fixes"
-depends = ["fmt:*"]
+enable_tools = []
+depends = ["format:*"]
 
-[tasks."fmt:go"]
+[tasks."format:go"]
 description = "Apply Go linter and formatter fixes"
-wait_for = ["fmt:mod"]
-run = "golangci-lint run --config=.config/golangci.yml --fix"
+enable_tools = [
+  "core:go",
+  "aqua:golangci/golangci-lint",
+  "go:github.com/alnvdl/gocmtfmt",
+]
+wait_for = ["format:mod"]
+shell = "bash -c"
+run = '''
+set -eo pipefail
+git ls-files -z -- '*.go' | xargs -0 -r gocmtfmt -w --
+golangci-lint run --config=.config/golangci.yml --fix
+'''
 
-[tasks."fmt:mod"]
+[tasks."format:mod"]
 description = "Tidy Go module dependencies"
+enable_tools = ["core:go"]
 run = "go mod tidy"
 
-[tasks."fmt:md"]
+[tasks."format:md"]
 description = "Format Markdown"
+enable_tools = ["core:node", "npm:markdownlint-cli2"]
+shell = "bash -c"
 run = "markdownlint-cli2 --config .config/markdownlint.yml --fix '**/*.md'"
 
-[tasks."fmt:toml"]
+[tasks."format:toml"]
 description = "Format TOML files"
+enable_tools = ["aqua:tamasfe/taplo"]
 run = "taplo fmt .config/mise.toml REUSE.toml"
 
-[tasks."fmt:typos"]
+[tasks."format:typos"]
 description = "Fix typos"
-wait_for = ["fmt:go", "fmt:mod", "fmt:md", "fmt:toml"]
+enable_tools = ["aqua:crate-ci/typos"]
+wait_for = ["format:go", "format:mod", "format:md", "format:toml"]
 run = "typos --write-changes"
 
 [tasks.test]
 description = "Run unit tests with the race detector"
+enable_tools = ["core:go"]
 run = "go test -race ./..."
 
 [tasks."test:coverage"]
 description = "Run tests with coverage"
+enable_tools = ["core:go"]
 run = "go test -race -coverprofile=coverage.txt ./..."
 
 [tasks.vuln]
 description = "Check for known vulnerabilities"
+enable_tools = ["core:go", "go:golang.org/x/vuln/cmd/govulncheck"]
 run = "govulncheck ./..."
 
 [tasks."vuln:sarif"]
 description = "Generate a vulnerability report for GitHub Code Scanning"
+enable_tools = [
+  "core:go",
+  "go:golang.org/x/vuln/cmd/govulncheck",
+  "aqua:jqlang/jq",
+]
 shell = "bash -c"
 run = '''
 set -eo pipefail
@@ -139,22 +209,27 @@ govulncheck -format sarif ./... | jq '
 
 [tasks."release:check"]
 description = "Validate release configuration and generate a local snapshot"
+enable_tools = ["core:go", "aqua:goreleaser/goreleaser"]
 depends = ["lint:goreleaser"]
 run = "goreleaser release --config .config/goreleaser.yml --snapshot --clean"
 
 [tasks."release:patch"]
 description = "Release a new patch version"
+enable_tools = []
 run = "mise run release patch"
 
 [tasks."release:minor"]
 description = "Release a new minor version"
+enable_tools = []
 run = "mise run release minor"
 
 [tasks."release:major"]
 description = "Release a new major version"
+enable_tools = []
 run = "mise run release major"
 
 [tasks."release:check-tag"]
+enable_tools = ["core:go"]
 hide = true
 shell = "bash -c"
 usage = 'arg "<tag>"'
@@ -172,6 +247,7 @@ exit 1
 '''
 
 [tasks.release]
+enable_tools = ["aqua:caarlos0/svu"]
 hide = true
 raw = true
 shell = "bash -c"

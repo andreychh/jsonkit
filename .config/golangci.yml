@@ -5,7 +5,7 @@
 # Reasons for disabling checks:
 #   [deprecated]       - officially deprecated by the maintainers
 #   [not applicable]   - no relevant code, technology or dependency in the project
-#   [covered by TOOL]  - tool X covers the checks this project needs
+#   [covered by TOOL]  - TOOL covers the checks this project needs
 #   [opinionated]      - enforces conventions the project does not follow
 #   [too strict]       - imposes excessive restrictions on acceptable code
 #   [false positives]  - produces too many incorrect diagnostics
@@ -168,6 +168,7 @@ formatters:
       extra:
         group-params: true
         clothe-returns: true
+        balance-calls: true
     golines:
       max-len: 120
 run:
