@@ -39,6 +39,11 @@ description = "Run all linters and tests"
 enable_tools = []
 depends = ["lint", "test"]
 
+[tasks.clean]
+description = "Remove generated reports and release artifacts"
+enable_tools = []
+run = "rm -f coverage.txt govulncheck.sarif && rm -rf dist"
+
 [tasks.lint]
 description = "Run all linters"
 enable_tools = []
