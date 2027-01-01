@@ -26,7 +26,7 @@ linters:
     - copyloopvar  # A linter detects places where loop variables are copied.
     # - cyclop [covered by gocyclo] # Checks function and package cyclomatic complexity.
     # - decorder [too strict] # Check declaration order and count of types, constants, variables and functions.
-    - depguard  # Go linter that checks if package imports are in a list of acceptable packages.
+    # - depguard [too strict] # Go linter that checks if package imports are in a list of acceptable packages.
     - dogsled  # Checks assignments with too many blank identifiers (e.g. x, _, _, _, := f()).
     - dupl  # Detects duplicate fragments of code.
     - dupword  # Checks for duplicate words in the source code.
@@ -57,7 +57,7 @@ linters:
     - gocyclo  # Computes and checks the cyclomatic complexity of functions.
     - godoclint  # Checks Golang's documentation practice (godoc).
     - godot  # Check if comments end in a period.
-    - godox  # Detects usage of FIXME, TODO and other keywords inside comments.
+    # - godox [too strict] # Detects usage of FIXME, TODO and other keywords inside comments.
     # - goheader [covered by REUSE] # Check if file header matches to pattern.
     - gomoddirectives  # Manage the use of 'replace', 'retract', and 'excludes' directives in go.mod.
     # - gomodguard [deprecated] # Allow and blocklist linter for direct Go module dependencies. This is different from depguard where there are different block types for example version constraints and module recommendations.
@@ -74,7 +74,7 @@ linters:
     - interfacebloat  # A linter that checks the number of methods inside an interface.
     - intrange  # Intrange is a linter to find places where for loops could make use of an integer range.
     - iotamixing  # Checks if iotas are being used in const blocks with other non-iota declarations.
-    - ireturn  # Accept Interfaces, Return Concrete Types.
+    # - ireturn [too strict] # Accept Interfaces, Return Concrete Types.
     # - lll [covered by golines] # Reports long lines.
     - loggercheck  # Checks key value pairs for common logger libraries (kitlog,klog,logr,slog,zap).
     - maintidx  # Maintidx measures the maintainability index of each function.
@@ -91,7 +91,7 @@ linters:
     - nilnil  # Checks that there is no simultaneous return of `nil` error and an invalid value.
     # - nlreturn [opinionated] # Checks for a new line before return and branch statements to increase code clarity.
     - noctx  # Detects function and method with missing usage of context.Context.
-    - noinlineerr  # Disallows inline error handling (`if err := ...; err != nil {`).
+    # - noinlineerr [opinionated] # Disallows inline error handling (`if err := ...; err != nil {`).
     - nolintlint  # Reports ill-formed or insufficient nolint directives.
     - nonamedreturns  # Reports all named returns.
     - nosprintfhostport  # Checks for misuse of Sprintf to construct a host with port in a URL.
@@ -129,6 +129,19 @@ linters:
     # - wsl [deprecated] # Add or remove empty lines.
     # - wsl_v5 [opinionated] # Add or remove empty lines.
     # - zerologlint [not applicable] # Detects the wrong usage of `zerolog` that a user forgets to dispatch with `Send` or `Msg`.
+  exclusions:
+    rules:
+      - path: '_test\.go$'
+        linters:
+          - goconst
+          - gocognit
+          - funlen
+      - path: '_test\.go$'
+        linters: [varnamelen]
+        text: "variable name 'c' is too short"
+      - path: '_test\.go$'
+        linters: [godoclint]
+        text: 'symbol should have a godoc \("Test'
   settings:
     embeddedstructfieldcheck:
       forbid-mutex: true
@@ -145,14 +158,19 @@ linters:
       disabled-checks:
         - builtinShadow
         - hugeParam
+        - regexpSimplify
     gocyclo:
       min-complexity: 15
     godoclint:
       default: all
+      options:
+        max-len:
+          length: 79
     govet:
       enable-all: true
       disable:
         - fieldalignment
+        - shadow
     nolintlint:
       require-specific: true
 formatters:
