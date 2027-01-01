@@ -142,7 +142,7 @@ linters:
         text: "variable name 'c' is too short"
       - path: '_test\.go$'
         linters: [godoclint]
-        text: 'symbol should have a godoc \("Test'
+        text: 'symbol should have a godoc \("(Test|Example)'
   settings:
     embeddedstructfieldcheck:
       forbid-mutex: true
